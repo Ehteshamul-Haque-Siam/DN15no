@@ -39,7 +39,7 @@ class EnsureIsAdmin
                 }
             }
 
-            if (preg_match('#^admin/registrations/\d+/(verify-payment|reject-payment|approve|reject)$#', $request->path())) {
+            if (preg_match('#^admin/registrations/(bulk-action|\d+/(verify-payment|reject-payment|approve|reject))$#', $request->path())) {
                 abort(403, 'Moderators cannot approve or verify.');
             }
         }

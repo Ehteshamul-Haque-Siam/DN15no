@@ -11,12 +11,10 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware) {
-        // Force HTTPS in production
-        if (app()->environment('production')) {
-            $middleware->web(prepend: [
-                \App\Http\Middleware\ForceHttps::class,
-            ]);
-        }
+        // Force HTTPS in production (the middleware checks the environment)
+        $middleware->web(prepend: [
+            \App\Http\Middleware\ForceHttps::class,
+        ]);
 
         // Security headers on every web response
         $middleware->web(append: [
