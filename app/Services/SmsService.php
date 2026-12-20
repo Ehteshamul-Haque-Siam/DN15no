@@ -49,7 +49,7 @@ class SmsService
         }
 
         $clean = preg_replace('/\D/', '', $mobile);
-        if (!preg_match('/^(01[3-9]\d{8}|8801[3-9]\d{8})$/', $clean)) {
+        if (!preg_match('/^01[3-9]\d{8}$/', $clean)) {
             $log->update([
                 'status'   => 'failed',
                 'response' => 'Invalid BD mobile: ' . $mobile,
@@ -58,7 +58,7 @@ class SmsService
         }
 
         try {
-            $response = $this->sendViaRouteMobile($mobile, $message);
+            $response = $this->sendViaRouteMobile($clean, $message);
 
             $log->update([
                 'status'   => ($response['success'] ?? false) ? 'sent' : 'failed',
@@ -112,28 +112,18 @@ class SmsService
             return ['success' => false, 'error' => 'SMS config incomplete.'];
         }
 
-        $clean  = preg_replace('/\D/', '', $phone);
-        $mobile = '88' . ltrim($clean, '0');
-
-        $isUnicode = preg_match('/[\x{0980}-\x{09FF}]/u', $message) === 1;
-        $type      = $isUnicode ? '2' : '0';
-        $dlr       = '1';
-
-        $messageEncoded = $isUnicode ? $this->toUnicodeHex($message) : $message;
-
-        $url = "http://{$server}:{$port}/bulksms/bulksms";
+        $url = "http://{$server}:{$port}/bulksms/personalizedbulksms";
 
         try {
             $response = Http::timeout(25)
                 ->retry(2, 500, throw: false)
+                // Bengali goes as plain UTF-8: this endpoint delivers hex-encoded text literally.
                 ->get($url, [
                     'username'    => $user,
                     'password'    => $pass,
-                    'type'        => $type,
-                    'dlr'         => $dlr,
-                    'destination' => $mobile,
                     'source'      => $sender,
-                    'message'     => $messageEncoded,
+                    'destination' => '88'.$phone,
+                    'message'     => $message,
                 ]);
 
             $body  = trim($response->body());
@@ -145,27 +135,9 @@ class SmsService
                 'error_code' => $code,
                 'message_id' => $parts[2] ?? null,
                 'raw'        => $body,
-                'type_sent'  => $type,
             ];
         } catch (\Throwable $e) {
             return ['success' => false, 'error' => 'HTTP error: ' . $e->getMessage()];
         }
-    }
-
-    protected function toUnicodeHex(string $message): string
-    {
-        if (function_exists('iconv')) {
-            $converted = @iconv('UTF-8', 'UCS-2BE', $message);
-            if ($converted !== false && $converted !== '') {
-                return strtoupper(bin2hex($converted));
-            }
-        }
-        if (function_exists('mb_convert_encoding')) {
-            $converted = @mb_convert_encoding($message, 'UTF-16BE', 'UTF-8');
-            if ($converted !== false && $converted !== '') {
-                return strtoupper(bin2hex($converted));
-            }
-        }
-        return '';
     }
 }

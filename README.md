@@ -24,7 +24,7 @@ Laravel 12, Blade, Tailwind CSS, Alpine.js, Vite
 
 ## Getting started
 
-Requires PHP 8.3 or later, Composer and Node.js.
+Requires PHP 8.4.1 or later, Composer and Node.js.
 
 ```bash
 git clone https://github.com/Ehteshamul-Haque-Siam/DN15no.git
